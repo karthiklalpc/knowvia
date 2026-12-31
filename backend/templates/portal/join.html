@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Join Knowvia | Create Account{% endblock %}
+
+{% block body %}
+<main class="auth-layout">
+  <!-- Left Branded Panel -->
+  <section class="auth-brand-panel">
+    <div class="hero-circle hero-circle-top" aria-hidden="true"></div>
+    <div class="hero-circle hero-circle-bottom" aria-hidden="true"></div>
+
+    <div class="auth-brand-inner">
+      <a href="{% url 'portal:home' %}" class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </a>
+      <div class="accent-bar"></div>
+      <h1>Join Knowvia</h1>
+      <p>
+        Create your free Knowvia account as a Student, Teacher, or Parent and access
+        CBSE Class 10 Science chapters, recorded classes, and your personal doubt history.
+      </p>
+
+      <ul class="auth-feature-list">
+        <li><span class="dot dot-orange"></span> Adaptive explanations: Beginner, Intermediate &amp; Pro</li>
+        <li><span class="dot dot-emerald"></span> Recorded classes &amp; interactive checkpoints</li>
+        <li><span class="dot dot-plum"></span> Synced across Web and Android App</li>
+      </ul>
+
+      <a href="{% url 'portal:home' %}" class="back-link">&larr; Back to Knowvia Home</a>
+    </div>
+  </section>
+
+  <!-- Right Join Form Panel -->
+  <section class="auth-form-panel">
+    <div class="auth-card">
+      <p class="eyebrow-dark">OPEN REGISTRATION</p>
+      <div class="accent-bar-sm"></div>
+      <h2>Create your account</h2>
+      <p class="muted-text">Everyone can join Knowvia in under a minute.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert-error" role="alert">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <form method="post" action="{% url 'portal:join' %}" class="auth-form" novalidate>
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="id_full_name">Full Name</label>
+          {{ form.full_name }}
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="id_reg_username">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}<span class="field-error">{{ form.username.errors.0 }}</span>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_role">Join As</label>
+            {{ form.role }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="id_email">Email Address</label>
+          {{ form.email }}
+          {% if form.email.errors %}<span class="field-error">{{ form.email.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_learning_level">Preferred Explanation Level</label>
+          {{ form.learning_level }}
+        </div>
+
+        <div class="form-group">
+          <label for="id_reg_password">Password</label>
+          <div class="password-wrapper">
+            {{ form.password }}
+            <button
+              type="button"
+              class="password-toggle"
+              id="toggleRegPwdBtn"
+              onclick="togglePasswordField('id_reg_password', 'toggleRegPwdBtn')"
+            >Show</button>
+          </div>
+          {% if form.password.errors %}<span class="field-error">{{ form.password.errors.0 }}</span>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_reg_confirm_password">Confirm Password</label>
+          <div class="password-wrapper">
+            {{ form.confirm_password }}
+            <button
+              type="button"
+              class="password-toggle"
+              id="toggleRegConfirmBtn"
+              onclick="togglePasswordField('id_reg_confirm_password', 'toggleRegConfirmBtn')"
+            >Show</button>
+          </div>
+          {% if form.confirm_password.errors %}<span class="field-error">{{ form.confirm_password.errors.0 }}</span>{% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-orange btn-block">Create Account</button>
+      </form>
+
+      <div class="auth-footer-note">
+        <span>Already have an account?</span>
+        <a href="{% url 'portal:admin-login' %}">Sign In &rarr;</a>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

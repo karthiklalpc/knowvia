@@ -1,0 +1,888 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Admin Dashboard | Knowvia{% endblock %}
+
+{% block body %}
+<div class="dash-layout">
+  <!-- Sidebar -->
+  <aside class="dash-sidebar" aria-label="Dashboard navigation">
+    <div class="sidebar-top">
+      <a href="{% url 'portal:home' %}" class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </a>
+      <p class="sidebar-role">Admin Control Suite</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="side-link {% if active_tab == 'overview' %}active{% endif %}" data-tab="overview" onclick="switchDashboardTab('overview')">Overview</button>
+      <button type="button" class="side-link {% if active_tab == 'students' %}active{% endif %}" data-tab="students" onclick="switchDashboardTab('students')">Students</button>
+      <button type="button" class="side-link {% if active_tab == 'teachers' %}active{% endif %}" data-tab="teachers" onclick="switchDashboardTab('teachers')">Teachers</button>
+      <button type="button" class="side-link {% if active_tab == 'classes' %}active{% endif %}" data-tab="classes" onclick="switchDashboardTab('classes')">Classes</button>
+      <button type="button" class="side-link {% if active_tab == 'subjects' %}active{% endif %}" data-tab="subjects" onclick="switchDashboardTab('subjects')">Subjects</button>
+      <button type="button" class="side-link {% if active_tab == 'chapters' %}active{% endif %}" data-tab="chapters" onclick="switchDashboardTab('chapters')">Chapters &amp; Topics</button>
+      <button type="button" class="side-link {% if active_tab == 'videos' %}active{% endif %}" data-tab="videos" onclick="switchDashboardTab('videos')">Video Management</button>
+      <button type="button" class="side-link {% if active_tab == 'publishing' %}active{% endif %}" data-tab="publishing" onclick="switchDashboardTab('publishing')">Content Publishing</button>
+      <button type="button" class="side-link {% if active_tab == 'users' %}active{% endif %}" data-tab="users" onclick="switchDashboardTab('users')">User Management</button>
+      <button type="button" class="side-link {% if active_tab == 'progress' %}active{% endif %}" data-tab="progress" onclick="switchDashboardTab('progress')">Progress Monitoring</button>
+      <button type="button" class="side-link {% if active_tab == 'reports' %}active{% endif %}" data-tab="reports" onclick="switchDashboardTab('reports')">Reports</button>
+      <button type="button" class="side-link {% if active_tab == 'profile' %}active{% endif %}" data-tab="profile" onclick="switchDashboardTab('profile')">Profile &amp; Settings</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="db-pill">
+        <span class="db-dot"></span>
+        <span>{{ db_info.engine }} &bull; {{ db_info.name }}:{{ db_info.port }}</span>
+      </div>
+      <div class="sidebar-user">
+        <div class="avatar-circle">{{ request.user.username|slice:":1"|upper }}</div>
+        <div>
+          <strong>{{ request.user.username }}</strong>
+          <span>{{ admin_profile.get_role_display }}</span>
+        </div>
+      </div>
+      <a href="{% url 'portal:admin-logout' %}" class="btn btn-ghost-light btn-block btn-sm">Sign Out</a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="dash-main">
+    <header class="dash-header">
+      <div>
+        <h1 id="dashHeading">Dashboard Overview</h1>
+        <p class="muted-text">Welcome back, <strong>{{ request.user.get_full_name|default:request.user.username }}</strong> &mdash; live PostgreSQL data.</p>
+      </div>
+      <div class="dash-header-actions">
+        <a href="{% url 'portal:member-dashboard' %}" class="btn btn-outline btn-sm">Learning View</a>
+        <a href="{% url 'portal:home' %}" class="btn btn-outline btn-sm">Home Page</a>
+        <a href="/django-admin/" class="btn btn-teal btn-sm">Django Admin</a>
+        <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-sm">Logout</a>
+      </div>
+    </header>
+
+    <!-- 1. OVERVIEW -->
+    <section class="dash-panel {% if active_tab == 'overview' %}active{% endif %}" id="tab-overview">
+      <div class="kpi-grid">
+        <article class="kpi-card top-orange">
+          <span class="kpi-label">Total Students</span>
+          <strong class="kpi-value">{{ kpis.total_students }}</strong>
+          <span class="kpi-meta">Enrolled learners</span>
+        </article>
+        <article class="kpi-card top-emerald">
+          <span class="kpi-label">Total Teachers</span>
+          <strong class="kpi-value">{{ kpis.total_teachers }}</strong>
+          <span class="kpi-meta">Assigned educators</span>
+        </article>
+        <article class="kpi-card top-plum">
+          <span class="kpi-label">Total Classes</span>
+          <strong class="kpi-value">{{ kpis.total_classes }}</strong>
+          <span class="kpi-meta">{{ kpis.total_videos }} video lessons</span>
+        </article>
+        <article class="kpi-card top-teal">
+          <span class="kpi-label">Total Subjects</span>
+          <strong class="kpi-value">{{ kpis.total_subjects }}</strong>
+          <span class="kpi-meta">{{ kpis.chapters }} chapters &bull; {{ kpis.topics }} topics</span>
+        </article>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Published Videos</span>
+          <strong class="kpi-value">{{ kpis.published_classes }}</strong>
+          <span class="kpi-meta">{{ kpis.pending_classes }} pending review</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Avg Progress</span>
+          <strong class="kpi-value">{{ kpis.avg_progress }}%</strong>
+          <span class="kpi-meta">Avg quiz score: {{ kpis.avg_quiz_score }}%</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Student Doubts</span>
+          <strong class="kpi-value">{{ kpis.doubts_total }}</strong>
+          <span class="kpi-meta">{{ kpis.doubts_resolved }} resolved</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Total Users</span>
+          <strong class="kpi-value">{{ kpis.total_users }}</strong>
+          <span class="kpi-meta">{{ kpis.blocked_users }} blocked</span>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>User Role Breakdown</h3>
+          <div class="bar-list">
+            {% for row in role_breakdown %}
+              <div class="bar-item">
+                <div class="bar-meta"><span>{{ row.label }}</span><strong>{{ row.count }} ({{ row.percent }}%)</strong></div>
+                <div class="bar-track"><div class="bar-fill bg-emerald" style="width: {{ row.percent }}%;"></div></div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Content Publishing Pipeline</h3>
+          <div class="bar-list">
+            {% for row in publishing_breakdown %}
+              <div class="bar-item">
+                <div class="bar-meta"><span>{{ row.label }}</span><strong>{{ row.count }} ({{ row.percent }}%)</strong></div>
+                <div class="bar-track"><div class="bar-fill {% if row.key == 'published' %}bg-emerald{% elif row.key == 'pending' %}bg-orange{% else %}bg-plum{% endif %}" style="width: {{ row.percent }}%;"></div></div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. STUDENT MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'students' %}active{% endif %}" id="tab-students">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="studentFormTitle">Add / Edit Student</h3>
+          <button type="button" class="link-btn" onclick="resetStudentForm()">Clear Form</button>
+        </div>
+        <form method="post" action="{% url 'portal:save-student' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="profile_id" id="student_profile_id" />
+          <div class="form-grid-4">
+            <div class="form-group"><label>Username</label><input type="text" name="username" id="student_username" class="form-input" placeholder="student_name" required /></div>
+            <div class="form-group"><label>Full Name</label><input type="text" name="full_name" id="student_full_name" class="form-input" placeholder="Full Name" /></div>
+            <div class="form-group"><label>Email</label><input type="email" name="email" id="student_email" class="form-input" placeholder="student@example.com" /></div>
+            <div class="form-group"><label>Phone</label><input type="text" name="phone_number" id="student_phone" class="form-input" placeholder="Optional" /></div>
+          </div>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Class / Batch</label>
+              <select name="school_class" id="student_class" class="form-input">
+                <option value="">-- None --</option>
+                {% for sc in school_classes %}<option value="{{ sc.id }}">{{ sc.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Institute</label>
+              <select name="institute" id="student_institute" class="form-input">
+                <option value="">-- Global --</option>
+                {% for inst in institutes %}<option value="{{ inst.id }}">{{ inst.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Adaptive Level</label>
+              <select name="learning_level" id="student_level" class="form-input">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate" selected>Intermediate</option>
+                <option value="advanced">Advanced / Pro</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Password (new/reset)</label><input type="password" name="password" class="form-input" placeholder="Default: Knowvia@2026" /></div>
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Student</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Students ({{ students|length }})</h3>
+          <input type="search" id="studentSearch" class="search-input" placeholder="Search students..." oninput="filterTableRows('studentSearch', 'studentsTable')" />
+        </div>
+        <table class="data-table" id="studentsTable">
+          <thead><tr><th>Username</th><th>Name / Email</th><th>Class</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for p in students %}
+              <tr>
+                <td><strong>{{ p.user.username }}</strong></td>
+                <td>{{ p.user.get_full_name|default:"-" }}<div class="muted-small">{{ p.user.email|default:"-" }}</div></td>
+                <td>{{ p.school_class.name|default:"Unassigned" }}</td>
+                <td>{{ p.get_learning_level_display }}</td>
+                <td><span class="status-pill {% if p.user.is_active %}status-published{% else %}status-hidden{% endif %}">{% if p.user.is_active %}Active{% else %}Blocked{% endif %}</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn btn-outline btn-xs"
+                    data-id="{{ p.id }}" data-username="{{ p.user.username }}" data-name="{{ p.user.get_full_name }}"
+                    data-email="{{ p.user.email }}" data-phone="{{ p.phone_number }}" data-level="{{ p.learning_level }}"
+                    data-class="{{ p.school_class_id|default:'' }}" data-inst="{{ p.institute_id|default:'' }}"
+                    onclick="fillStudentForm(this)">Edit</button>
+                  <form method="post" action="{% url 'portal:toggle-user-block' p.id %}" class="inline-btn-form">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="students" />
+                    <button type="submit" class="btn btn-outline btn-xs">{% if p.user.is_active %}Block{% else %}Unblock{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'portal:delete-user' p.id %}" class="inline-btn-form" onsubmit="return confirm('Delete student {{ p.user.username }}?');">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="students" />
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted-text">No students registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. TEACHER MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'teachers' %}active{% endif %}" id="tab-teachers">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="teacherFormTitle">Add / Edit Teacher &amp; Assign Subjects</h3>
+          <button type="button" class="link-btn" onclick="resetTeacherForm()">Clear Form</button>
+        </div>
+        <form method="post" action="{% url 'portal:save-teacher' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="profile_id" id="teacher_profile_id" />
+          <div class="form-grid-4">
+            <div class="form-group"><label>Username</label><input type="text" name="username" id="teacher_username" class="form-input" placeholder="teacher_name" required /></div>
+            <div class="form-group"><label>Full Name</label><input type="text" name="full_name" id="teacher_full_name" class="form-input" placeholder="Full Name" /></div>
+            <div class="form-group"><label>Email</label><input type="email" name="email" id="teacher_email" class="form-input" placeholder="teacher@example.com" /></div>
+            <div class="form-group"><label>Password (new/reset)</label><input type="password" name="password" class="form-input" placeholder="Default: Knowvia@2026" /></div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Institute</label>
+              <select name="institute" id="teacher_institute" class="form-input">
+                <option value="">-- Global --</option>
+                {% for inst in institutes %}<option value="{{ inst.id }}">{{ inst.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group"><label>Phone</label><input type="text" name="phone_number" id="teacher_phone" class="form-input" placeholder="Optional" /></div>
+            <div class="form-group">
+              <label>Assign Subjects (Ctrl+Click for multiple)</label>
+              <select name="assigned_subjects" id="teacher_subjects" class="form-input" multiple size="3">
+                {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }} ({{ s.board }} {{ s.grade_level }})</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Teacher</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Teachers ({{ teachers|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Username</th><th>Name / Email</th><th>Assigned Subjects</th><th>Institute</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for p in teachers %}
+              <tr>
+                <td><strong>{{ p.user.username }}</strong></td>
+                <td>{{ p.user.get_full_name|default:"-" }}<div class="muted-small">{{ p.user.email|default:"-" }}</div></td>
+                <td>
+                  {% for s in p.assigned_subjects.all %}
+                    <span class="pill pill-xs pill-emerald">{{ s.name }}</span>
+                  {% empty %}
+                    <span class="muted-small">Unassigned</span>
+                  {% endfor %}
+                </td>
+                <td>{{ p.institute.name|default:"Global" }}</td>
+                <td><span class="status-pill {% if p.user.is_active %}status-published{% else %}status-hidden{% endif %}">{% if p.user.is_active %}Active{% else %}Blocked{% endif %}</span></td>
+                <td class="action-cell">
+                  <button type="button" class="btn btn-outline btn-xs"
+                    data-id="{{ p.id }}" data-username="{{ p.user.username }}" data-name="{{ p.user.get_full_name }}"
+                    data-email="{{ p.user.email }}" data-phone="{{ p.phone_number }}"
+                    data-inst="{{ p.institute_id|default:'' }}"
+                    data-subjects="{% for s in p.assigned_subjects.all %}{{ s.id }},{% endfor %}"
+                    onclick="fillTeacherForm(this)">Edit</button>
+                  <form method="post" action="{% url 'portal:toggle-user-block' p.id %}" class="inline-btn-form">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="teachers" />
+                    <button type="submit" class="btn btn-outline btn-xs">{% if p.user.is_active %}Block{% else %}Unblock{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'portal:delete-user' p.id %}" class="inline-btn-form" onsubmit="return confirm('Delete teacher {{ p.user.username }}?');">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="teachers" />
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted-text">No teachers added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Assign Class &amp; Subject to Teacher</h3>
+        <form method="post" action="{% url 'portal:admin-assign-teacher-class' %}" class="inline-form">
+          {% csrf_token %}
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Teacher</label>
+              <select name="teacher_profile_id" class="form-input">
+                {% for t in teachers %}<option value="{{ t.id }}">{{ t.user.get_full_name|default:t.user.username }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Class</label>
+              <select name="school_class" class="form-input">
+                {% for sc in school_classes %}<option value="{{ sc.id }}">{{ sc.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Subject</label>
+              <select name="subject" class="form-input">
+                {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }} ({{ s.grade_level }})</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-orange btn-sm">Assign Class &amp; Subject</button>
+        </form>
+
+        <table class="data-table" style="margin-top: 14px;">
+          <thead><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Assigned</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for a in teacher_assignments %}
+              <tr>
+                <td><strong>{{ a.teacher.full_name }}</strong></td>
+                <td>{{ a.school_class.name }}</td>
+                <td><span class="pill pill-xs pill-emerald">{{ a.subject.name }}</span></td>
+                <td class="muted-small">{{ a.assigned_date|date:"d M Y" }}</td>
+                <td>
+                  <form method="post" action="{% url 'portal:admin-delete-teacher-assignment' a.assignment_id %}">
+                    {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted-text">No class assignments yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Teacher Profiles (Qualification &amp; Experience)</h3>
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>Full Name</th><th>Mobile</th><th>Qualification</th><th>Specialization</th><th>Exp (yrs)</th></tr></thead>
+          <tbody>
+            {% for tp in teacher_profiles %}
+              <tr>
+                <td><code>#{{ tp.teacher_id }}</code></td>
+                <td><strong>{{ tp.full_name }}</strong></td>
+                <td>{{ tp.mobile|default:"-" }}</td>
+                <td>{{ tp.qualification|default:"-" }}</td>
+                <td>{{ tp.specialization|default:"-" }}</td>
+                <td>{{ tp.experience_years }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted-text">No teacher profiles yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Student Remarks Overview</h3>
+        <table class="data-table">
+          <thead><tr><th>Teacher</th><th>Student</th><th>Remark</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for r in student_remarks %}
+              <tr>
+                <td><strong>{{ r.teacher.full_name }}</strong></td>
+                <td>{{ r.student.user.get_full_name|default:r.student.user.username }}</td>
+                <td>{{ r.remark_text }}</td>
+                <td class="muted-small">{{ r.created_at|date:"d M Y" }}</td>
+                <td>
+                  <form method="post" action="{% url 'portal:teacher-delete-remark' r.remark_id %}">
+                    {% csrf_token %}<input type="hidden" name="next_url" value="/admin-portal/dashboard/?tab=teachers" />
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted-text">No remarks yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. CLASS MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'classes' %}active{% endif %}" id="tab-classes">
+      <div class="card">
+        <h3>Create / Edit Class</h3>
+        <form method="post" action="{% url 'portal:save-school-class' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="class_id" id="school_class_id" />
+          <div class="form-grid-4">
+            <div class="form-group"><label>Class Name</label><input type="text" name="name" id="sc_name" class="form-input" placeholder="e.g. CBSE 10 Science Batch" required /></div>
+            <div class="form-group"><label>Grade</label><input type="text" name="grade_level" id="sc_grade" class="form-input" value="Class 10" /></div>
+            <div class="form-group"><label>Section</label><input type="text" name="section" id="sc_section" class="form-input" value="A" /></div>
+            <div class="form-group">
+              <label>Institute</label>
+              <select name="institute" id="sc_institute" class="form-input">
+                <option value="">-- Global --</option>
+                {% for inst in institutes %}<option value="{{ inst.id }}">{{ inst.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Class Teacher</label>
+              <select name="class_teacher" id="sc_teacher" class="form-input">
+                <option value="">-- Unassigned --</option>
+                {% for t in teachers %}<option value="{{ t.user.id }}">{{ t.user.get_full_name|default:t.user.username }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Subjects</label>
+              <select name="subjects" id="sc_subjects" class="form-input" multiple size="2">
+                {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }} ({{ s.grade_level }})</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Class</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Academic Classes ({{ school_classes|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Class Name</th><th>Grade / Sec</th><th>Teacher</th><th>Subjects</th><th>Students</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for sc in school_classes %}
+              <tr>
+                <td><strong>{{ sc.name }}</strong><div class="muted-small">{{ sc.institute.name|default:"Global" }}</div></td>
+                <td>{{ sc.grade_level }} &bull; {{ sc.section }}</td>
+                <td>{{ sc.class_teacher.get_full_name|default:sc.class_teacher.username|default:"Unassigned" }}</td>
+                <td>{% for s in sc.subjects.all %}<span class="pill pill-xs pill-teal">{{ s.name }}</span>{% empty %}-{% endfor %}</td>
+                <td>{{ sc.student_count }}</td>
+                <td class="action-cell">
+                  <button type="button" class="btn btn-outline btn-xs"
+                    data-id="{{ sc.id }}" data-name="{{ sc.name }}" data-grade="{{ sc.grade_level }}"
+                    data-section="{{ sc.section }}" data-inst="{{ sc.institute_id|default:'' }}"
+                    data-teacher="{{ sc.class_teacher_id|default:'' }}"
+                    onclick="fillClassForm(this)">Edit</button>
+                  <form method="post" action="{% url 'portal:delete-school-class' sc.id %}" class="inline-btn-form" onsubmit="return confirm('Delete class {{ sc.name }}?');">
+                    {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted-text">No classes created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. SUBJECT MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'subjects' %}active{% endif %}" id="tab-subjects">
+      <div class="card">
+        <h3>Create / Edit Subject</h3>
+        <form method="post" action="{% url 'portal:save-subject' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="subject_id" id="subject_id" />
+          <div class="form-grid-3">
+            <div class="form-group"><label>Subject Name</label><input type="text" name="name" id="subj_name" class="form-input" placeholder="e.g. Mathematics" required /></div>
+            <div class="form-group"><label>Board</label><input type="text" name="board" id="subj_board" class="form-input" value="CBSE" /></div>
+            <div class="form-group"><label>Grade Level</label><input type="text" name="grade_level" id="subj_grade" class="form-input" value="Class 10" /></div>
+          </div>
+          <div class="form-group"><label>Description</label><input type="text" name="description" id="subj_desc" class="form-input" placeholder="Brief syllabus description" /></div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Subject</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Subjects ({{ subjects|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Subject</th><th>Board</th><th>Grade</th><th>Chapters</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for s in subjects %}
+              <tr>
+                <td><strong>{{ s.name }}</strong><div class="muted-small">{{ s.description }}</div></td>
+                <td>{{ s.board }}</td>
+                <td>{{ s.grade_level }}</td>
+                <td>{{ s.chapter_count }}</td>
+                <td class="action-cell">
+                  <button type="button" class="btn btn-outline btn-xs"
+                    data-id="{{ s.id }}" data-name="{{ s.name }}" data-board="{{ s.board }}"
+                    data-grade="{{ s.grade_level }}" data-desc="{{ s.description }}"
+                    onclick="fillSubjectForm(this)">Edit</button>
+                  <form method="post" action="{% url 'portal:delete-subject' s.id %}" class="inline-btn-form" onsubmit="return confirm('Delete subject {{ s.name }}?');">
+                    {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. CHAPTER & TOPIC MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'chapters' %}active{% endif %}" id="tab-chapters">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add / Edit Chapter</h3>
+          <form method="post" action="{% url 'portal:save-chapter' %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="chapter_id" id="chapter_id" />
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Subject</label>
+                <select name="subject" id="ch_subject" class="form-input">
+                  {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }} ({{ s.grade_level }})</option>{% endfor %}
+                </select>
+              </div>
+              <div class="form-group"><label>Chapter #</label><input type="number" name="number" id="ch_number" class="form-input" min="1" required /></div>
+            </div>
+            <div class="form-group"><label>Title</label><input type="text" name="title" id="ch_title" class="form-input" required /></div>
+            <div class="form-group"><label>Summary</label><input type="text" name="summary" id="ch_summary" class="form-input" /></div>
+            <label class="checkbox-label"><input type="checkbox" name="is_core_demo" id="ch_demo" /> Mark as Core Demo Chapter</label>
+            <button type="submit" class="btn btn-teal btn-sm">Save Chapter</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Add / Edit Topic</h3>
+          <form method="post" action="{% url 'portal:save-topic' %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="topic_id" id="topic_id" />
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Chapter</label>
+                <select name="chapter" id="tp_chapter" class="form-input">
+                  {% for ch in chapters %}<option value="{{ ch.id }}">Ch. {{ ch.number }}: {{ ch.title }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="form-group"><label>Order</label><input type="number" name="order" id="tp_order" class="form-input" value="1" min="1" /></div>
+            </div>
+            <div class="form-group"><label>Topic Title</label><input type="text" name="title" id="tp_title" class="form-input" required /></div>
+            <div class="form-group"><label>Key Formula</label><input type="text" name="key_formula" id="tp_formula" class="form-input" placeholder="e.g. V = I x R" /></div>
+            <div class="form-group"><label>Curated Notes</label><input type="text" name="curated_notes" id="tp_notes" class="form-input" /></div>
+            <button type="submit" class="btn btn-orange btn-sm">Save Topic</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Chapters &amp; Topics</h3>
+        {% for ch in chapters %}
+          <div class="chapter-manage-block">
+            <div class="chapter-manage-head">
+              <div>
+                <strong>Ch. {{ ch.number }}: {{ ch.title }}</strong>
+                <span class="pill pill-xs pill-teal">{{ ch.subject.name }}</span>
+                {% if ch.is_core_demo %}<span class="pill pill-xs pill-orange">Core Demo</span>{% endif %}
+                <div class="muted-small">{{ ch.summary }}</div>
+              </div>
+              <div class="action-cell">
+                <button type="button" class="btn btn-outline btn-xs"
+                  data-id="{{ ch.id }}" data-subject="{{ ch.subject_id }}" data-number="{{ ch.number }}"
+                  data-title="{{ ch.title }}" data-summary="{{ ch.summary }}" data-demo="{% if ch.is_core_demo %}1{% endif %}"
+                  onclick="fillChapterForm(this)">Edit</button>
+                <form method="post" action="{% url 'portal:delete-chapter' ch.id %}" class="inline-btn-form" onsubmit="return confirm('Delete chapter {{ ch.title }}?');">
+                  {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                </form>
+              </div>
+            </div>
+            <div class="topic-list">
+              {% for t in ch.topics.all %}
+                <div class="topic-row">
+                  <div><strong>{{ t.order }}. {{ t.title }}</strong> {% if t.key_formula %}<code>{{ t.key_formula }}</code>{% endif %}<div class="muted-small">{{ t.curated_notes }}</div></div>
+                  <div class="action-cell">
+                    <button type="button" class="btn btn-outline btn-xs"
+                      data-id="{{ t.id }}" data-chapter="{{ ch.id }}" data-title="{{ t.title }}"
+                      data-order="{{ t.order }}" data-formula="{{ t.key_formula }}" data-notes="{{ t.curated_notes }}"
+                      onclick="fillTopicForm(this)">Edit</button>
+                    <form method="post" action="{% url 'portal:delete-topic' t.id %}" class="inline-btn-form">
+                      {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              {% empty %}
+                <p class="muted-small">No topics yet for this chapter.</p>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 7. VIDEO MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'videos' %}active{% endif %}" id="tab-videos">
+      <div class="card">
+        <h3>Add Video Lesson</h3>
+        <form method="post" action="{% url 'portal:add-class' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="next_tab" value="videos" />
+          <div class="form-grid-3">
+            <div class="form-group"><label>Video Title</label>{{ class_form.title }}</div>
+            <div class="form-group"><label>Institute</label>{{ class_form.institute }}</div>
+            <div class="form-group"><label>Chapter</label>{{ class_form.chapter }}</div>
+            <div class="form-group"><label>Duration (min)</label>{{ class_form.duration_minutes }}</div>
+            <div class="form-group"><label>Checkpoints</label>{{ class_form.checkpoint_count }}</div>
+            <div class="form-group"><label>Status</label>{{ class_form.status }}</div>
+          </div>
+          <div class="form-group"><label>Video URL</label>{{ class_form.video_url }}</div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Video Lesson</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>All Video Lessons ({{ recorded_classes|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Chapter</th><th>Duration</th><th>Checkpoints</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for cls in recorded_classes %}
+              <tr>
+                <td><strong>{{ cls.title }}</strong><div class="muted-small">{{ cls.video_url|default:"No URL" }}</div></td>
+                <td>Ch. {{ cls.chapter.number }}</td>
+                <td>{{ cls.duration_minutes }} min</td>
+                <td>{{ cls.checkpoint_count }}</td>
+                <td><span class="status-pill status-{{ cls.status }}">{{ cls.get_status_display }}</span></td>
+                <td>
+                  <form method="post" action="{% url 'portal:delete-video' cls.id %}" onsubmit="return confirm('Delete video {{ cls.title }}?');">
+                    {% csrf_token %}<button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. CONTENT PUBLISHING -->
+    <section class="dash-panel {% if active_tab == 'publishing' %}active{% endif %}" id="tab-publishing">
+      <div class="card">
+        <h3>Content Publishing Workflow</h3>
+        <p class="muted-small">Review drafts and pending teacher uploads before publishing them to students.</p>
+        <table class="data-table">
+          <thead><tr><th>Lesson</th><th>Teacher</th><th>Chapter</th><th>Current Status</th><th>Update Status</th></tr></thead>
+          <tbody>
+            {% for cls in recorded_classes %}
+              <tr>
+                <td><strong>{{ cls.title }}</strong></td>
+                <td>{{ cls.teacher.username|default:"Unassigned" }}</td>
+                <td>Ch. {{ cls.chapter.number }}: {{ cls.chapter.title }}</td>
+                <td><span class="status-pill status-{{ cls.status }}">{{ cls.get_status_display }}</span></td>
+                <td>
+                  <form method="post" action="{% url 'portal:update-class-status' cls.id %}" class="mini-form">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="publishing" />
+                    <select name="status" class="mini-select">
+                      <option value="draft" {% if cls.status == 'draft' %}selected{% endif %}>Draft</option>
+                      <option value="pending" {% if cls.status == 'pending' %}selected{% endif %}>Pending</option>
+                      <option value="published" {% if cls.status == 'published' %}selected{% endif %}>Published</option>
+                      <option value="hidden" {% if cls.status == 'hidden' %}selected{% endif %}>Hidden</option>
+                    </select>
+                    <button type="submit" class="btn btn-teal btn-xs">Apply</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 9. USER MANAGEMENT -->
+    <section class="dash-panel {% if active_tab == 'users' %}active{% endif %}" id="tab-users">
+      <div class="card">
+        <div class="card-header">
+          <h3>All Platform Users ({{ profiles|length }})</h3>
+          <input type="search" id="userSearchInput" class="search-input" placeholder="Search users or roles..." oninput="filterTableRows('userSearchInput', 'usersTable')" />
+        </div>
+        <table class="data-table" id="usersTable">
+          <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Change Role</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for p in profiles %}
+              <tr>
+                <td><strong>{{ p.user.username }}</strong><div class="muted-small">{{ p.user.get_full_name|default:"-" }}</div></td>
+                <td>{{ p.user.email|default:"-" }}</td>
+                <td><span class="pill pill-xs pill-plum">{{ p.get_role_display }}</span></td>
+                <td><span class="status-pill {% if p.user.is_active %}status-published{% else %}status-hidden{% endif %}">{% if p.user.is_active %}Active{% else %}Blocked{% endif %}</span></td>
+                <td>
+                  <form method="post" action="{% url 'portal:update-user-role' p.id %}" class="mini-form">
+                    {% csrf_token %}
+                    <select name="role" class="mini-select">
+                      <option value="student" {% if p.role == 'student' %}selected{% endif %}>Student</option>
+                      <option value="teacher" {% if p.role == 'teacher' %}selected{% endif %}>Teacher</option>
+                      <option value="institute_admin" {% if p.role == 'institute_admin' %}selected{% endif %}>Institute Admin</option>
+                      <option value="platform_admin" {% if p.role == 'platform_admin' %}selected{% endif %}>Platform Admin</option>
+                      <option value="parent" {% if p.role == 'parent' %}selected{% endif %}>Parent</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline btn-xs">Save</button>
+                  </form>
+                </td>
+                <td class="action-cell">
+                  <form method="post" action="{% url 'portal:toggle-user-block' p.id %}" class="inline-btn-form">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="users" />
+                    <button type="submit" class="btn btn-outline btn-xs">{% if p.user.is_active %}Block{% else %}Unblock{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'portal:delete-user' p.id %}" class="inline-btn-form" onsubmit="return confirm('Delete user {{ p.user.username }}?');">
+                    {% csrf_token %}<input type="hidden" name="next_tab" value="users" />
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 10. PROGRESS MONITORING -->
+    <section class="dash-panel {% if active_tab == 'progress' %}active{% endif %}" id="tab-progress">
+      <div class="card">
+        <h3>Update Student Progress</h3>
+        <form method="post" action="{% url 'portal:save-progress' %}" class="inline-form">
+          {% csrf_token %}
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Student</label>
+              <select name="student" class="form-input">
+                {% for s in students %}<option value="{{ s.user.id }}">{{ s.user.get_full_name|default:s.user.username }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Chapter</label>
+              <select name="chapter" class="form-input">
+                {% for ch in chapters %}<option value="{{ ch.id }}">Ch. {{ ch.number }}: {{ ch.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group"><label>Completion %</label><input type="number" name="completion_percent" class="form-input" value="75" min="0" max="100" /></div>
+            <div class="form-group"><label>Videos Watched</label><input type="number" name="videos_watched" class="form-input" value="1" min="0" /></div>
+            <div class="form-group"><label>Doubts Asked</label><input type="number" name="doubts_asked" class="form-input" value="1" min="0" /></div>
+            <div class="form-group"><label>Quiz Score %</label><input type="number" name="quiz_score" class="form-input" value="80" min="0" max="100" /></div>
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Progress Record</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Learner Progress Records</h3>
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Chapter</th><th>Completion</th><th>Videos</th><th>Doubts</th><th>Quiz Score</th></tr></thead>
+          <tbody>
+            {% for prog in progress_records %}
+              <tr>
+                <td><strong>{{ prog.student.get_full_name|default:prog.student.username }}</strong></td>
+                <td>Ch. {{ prog.chapter.number }}: {{ prog.chapter.title }}</td>
+                <td style="min-width: 150px;">
+                  <div class="bar-meta"><span>{{ prog.completion_percent }}%</span></div>
+                  <div class="bar-track"><div class="bar-fill bg-emerald" style="width: {{ prog.completion_percent }}%;"></div></div>
+                </td>
+                <td>{{ prog.videos_watched }}</td>
+                <td>{{ prog.doubts_asked }}</td>
+                <td><strong>{{ prog.quiz_score }}%</strong></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted-text">No progress records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11. REPORTS -->
+    <section class="dash-panel {% if active_tab == 'reports' %}active{% endif %}" id="tab-reports">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Downloadable CSV Reports</h3>
+          <p class="muted-small">Export live PostgreSQL records directly as spreadsheet-ready CSV files.</p>
+          <div class="report-btn-grid">
+            <a href="{% url 'portal:export-report' 'users' %}" class="btn btn-teal btn-sm">Users &amp; Roles CSV</a>
+            <a href="{% url 'portal:export-report' 'doubts' %}" class="btn btn-orange btn-sm">Student Doubts CSV</a>
+            <a href="{% url 'portal:export-report' 'classes' %}" class="btn btn-teal btn-sm">Video Lessons CSV</a>
+            <a href="{% url 'portal:export-report' 'progress' %}" class="btn btn-orange btn-sm">Student Progress CSV</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Executive Summary</h3>
+          <ul class="summary-list">
+            <li><span>Total Students</span><strong>{{ kpis.total_students }}</strong></li>
+            <li><span>Total Teachers</span><strong>{{ kpis.total_teachers }}</strong></li>
+            <li><span>Academic Classes</span><strong>{{ kpis.total_classes }}</strong></li>
+            <li><span>Subjects / Chapters</span><strong>{{ kpis.total_subjects }} / {{ kpis.chapters }}</strong></li>
+            <li><span>Average Completion</span><strong>{{ kpis.avg_progress }}%</strong></li>
+            <li><span>Average Quiz Score</span><strong>{{ kpis.avg_quiz_score }}%</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Student Doubts Log</h3>
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Question</th><th>Mode</th><th>Level</th></tr></thead>
+          <tbody>
+            {% for d in recent_doubts %}
+              <tr>
+                <td><strong>{{ d.student.username|default:"Guest" }}</strong></td>
+                <td>{{ d.question_text }}</td>
+                <td><span class="pill pill-xs pill-emerald">{{ d.get_input_mode_display }}</span></td>
+                <td>{{ d.get_explanation_level_display }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 12. PROFILE & SETTINGS -->
+    <section class="dash-panel {% if active_tab == 'profile' %}active{% endif %}" id="tab-profile">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Admin Profile</h3>
+          <form method="post" action="{% url 'portal:update-profile' %}" class="inline-form">
+            {% csrf_token %}
+            <div class="form-group"><label>Username</label><input type="text" class="form-input" value="{{ request.user.username }}" disabled /></div>
+            <div class="form-group"><label>Full Name</label><input type="text" name="full_name" class="form-input" value="{{ request.user.get_full_name }}" /></div>
+            <div class="form-group"><label>Email</label><input type="email" name="email" class="form-input" value="{{ request.user.email }}" /></div>
+            <div class="form-group"><label>Phone</label><input type="text" name="phone_number" class="form-input" value="{{ admin_profile.phone_number }}" /></div>
+            <div class="form-group"><label>New Password (optional)</label><input type="password" name="new_password" class="form-input" placeholder="Leave blank to keep current" /></div>
+            <button type="submit" class="btn btn-teal btn-sm">Update Profile</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Institutes</h3>
+          <form method="post" action="{% url 'portal:add-institute' %}" class="inline-form">
+            {% csrf_token %}
+            <div class="form-grid-2">
+              <div class="form-group"><label>Name</label>{{ institute_form.name }}</div>
+              <div class="form-group"><label>Code</label>{{ institute_form.code }}</div>
+              <div class="form-group"><label>City</label>{{ institute_form.city }}</div>
+              <div class="form-group"><label>Board</label>{{ institute_form.board }}</div>
+            </div>
+            <button type="submit" class="btn btn-orange btn-sm">Add Institute</button>
+          </form>
+          <div style="margin-top: 14px;">
+            {% for inst in institutes %}
+              <div class="topic-row">
+                <div><strong>{{ inst.name }}</strong> (<code>{{ inst.code }}</code>) &bull; {{ inst.city }}</div>
+                <form method="post" action="{% url 'portal:toggle-institute' inst.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline btn-xs">{% if inst.is_active %}Pause{% else %}Activate{% endif %}</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Platform Settings</h3>
+        <table class="data-table">
+          <thead><tr><th>Setting Key</th><th>Description</th><th>Value</th></tr></thead>
+          <tbody>
+            {% for setting in settings %}
+              <tr>
+                <td><code>{{ setting.key }}</code></td>
+                <td class="muted-small">{{ setting.description }}</td>
+                <td>
+                  <form method="post" action="{% url 'portal:update-setting' setting.id %}" class="mini-form">
+                    {% csrf_token %}
+                    <input type="text" name="value" value="{{ setting.value }}" class="form-input form-input-sm" />
+                    <button type="submit" class="btn btn-teal btn-xs">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

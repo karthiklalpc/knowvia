@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Knowvia | AI-Based Personal Tutor{% endblock %}
+
+{% block body %}
+<!-- Top Navigation Bar -->
+<header class="site-nav">
+  <div class="container nav-inner">
+    <a href="{% url 'portal:home' %}" class="brand">
+      <span class="brand-mark">K</span>
+      <span class="brand-word">KNOWVIA</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#overview">Overview</a>
+      <a href="#roles">Roles</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#demo">Ohm's Law Lab</a>
+      <a href="#curriculum">Syllabus</a>
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'portal:admin-dashboard' %}" class="btn btn-primary btn-sm">Open Dashboard</a>
+        <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-sm">Logout</a>
+      {% else %}
+        <a href="{% url 'portal:admin-login' %}" class="btn btn-outline btn-sm">Sign In</a>
+        <a href="{% url 'portal:join' %}" class="btn btn-primary btn-sm">Join Knowvia</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<!-- Split Hero inspired by the Knowvia Project Brief -->
+<section class="hero-split">
+  <div class="hero-left">
+    <div class="hero-circle hero-circle-top" aria-hidden="true"></div>
+    <div class="hero-circle hero-circle-bottom" aria-hidden="true"></div>
+    <div class="hero-left-content">
+      <p class="eyebrow">PROJECT BRIEF &bull; LEARNING PLATFORM</p>
+      <h1 class="hero-title">KNOWVIA</h1>
+      <div class="accent-bar"></div>
+      <p class="hero-subtitle">AI-BASED PERSONAL TUTOR</p>
+      <p class="hero-desc">
+        An interactive learning platform that helps students understand <strong>how and why</strong>
+        an answer works &mdash; with step-by-step explanations, live visuals, recorded classes,
+        and adaptive guidance shared across web, mobile, and Chrome extension.
+      </p>
+      <div class="hero-actions">
+        <a href="{% url 'portal:join' %}" class="btn btn-orange">Join Knowvia Free</a>
+        <a href="{% url 'portal:admin-login' %}" class="btn btn-ghost-light">Sign In</a>
+        <a href="#demo" class="btn btn-ghost-light">Try Ohm's Law Preview</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="dot-grid" aria-hidden="true"></div>
+    <div class="hero-right-content">
+      <p class="eyebrow-dark">INITIAL LEARNING SCOPE</p>
+      <div class="accent-bar-sm"></div>
+      <h2 class="scope-title">CBSE Class 10 Science</h2>
+      <p class="muted-text">
+        One shared Django + PostgreSQL backend serving every student, teacher, institute, and admin screen.
+      </p>
+
+      <div class="pill-group" aria-label="Platforms">
+        {% for platform in platforms %}
+          <span class="pill pill-{{ platform.color }}">{{ platform.label }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat-card">
+          <span class="hero-stat-value">{{ metrics.institutes }}</span>
+          <span class="hero-stat-label">Active Institutes</span>
+        </div>
+        <div class="hero-stat-card">
+          <span class="hero-stat-value">{{ metrics.chapters }}</span>
+          <span class="hero-stat-label">Core Chapters</span>
+        </div>
+        <div class="hero-stat-card">
+          <span class="hero-stat-value">{{ metrics.classes }}</span>
+          <span class="hero-stat-label">Published Classes</span>
+        </div>
+        <div class="hero-stat-card">
+          <span class="hero-stat-value">{{ metrics.doubts }}</span>
+          <span class="hero-stat-label">Doubts Logged</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Project Overview Section -->
+<section class="section" id="overview">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">01 &bull; PROJECT OVERVIEW</span>
+      <h2>Project at a glance</h2>
+      <p>Built around clarity, syllabus accuracy, and role-based institute workflows.</p>
+    </div>
+
+    <div class="callout-card">
+      <h3>What Knowvia is</h3>
+      <p>
+        Students ask doubts through text, voice, or photograph. Knowvia locates the CBSE syllabus context,
+        prepares a structured step-by-step explanation, and adapts the complexity to Beginner, Intermediate,
+        or Advanced / Pro levels while syncing learning history across platforms.
+      </p>
+    </div>
+
+    <div class="grid-4">
+      <article class="accent-card top-orange">
+        <h4>Ask Easily</h4>
+        <p>Submit questions by typing, recording voice audio, or uploading a photo from textbooks or notebooks.</p>
+      </article>
+      <article class="accent-card top-emerald">
+        <h4>Clear Explanations</h4>
+        <p>Syllabus-aware, step-by-step explanations with diagrams, equations, and voice narration synced together.</p>
+      </article>
+      <article class="accent-card top-plum">
+        <h4>Adaptive Learning</h4>
+        <p>Complexity, pace, examples, and the wrong-answer hint loop follow each learner's progress.</p>
+      </article>
+      <article class="accent-card top-teal">
+        <h4>Teacher &amp; Admin Tools</h4>
+        <p>Manage institutes, users, recorded classes, checkpoints, and platform settings from one dashboard.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Roles Section -->
+<section class="section section-alt" id="roles">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">02 &bull; USERS AND ROLES</span>
+      <h2>Who uses Knowvia?</h2>
+      <p>Role-based access powered by PostgreSQL keeps every workspace focused and secure.</p>
+    </div>
+
+    <div class="grid-5">
+      {% for role in roles %}
+        <article class="role-card">
+          <div class="role-banner bg-{{ role.color }}">
+            <span class="role-initial">{{ role.code }}</span>
+          </div>
+          <div class="role-body">
+            <h4>{{ role.title }}</h4>
+            <p>{{ role.description }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Student Doubt-Solving Workflow -->
+<section class="section" id="workflow">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">03 &bull; STUDENT WORKFLOW</span>
+      <h2>Student doubt solving</h2>
+      <p>Eight streamlined steps from question capture to saved learning progress.</p>
+    </div>
+
+    <div class="workflow-grid">
+      {% for step in workflow_steps %}
+        <div class="step-card">
+          <span class="step-badge bg-{{ step.color }}">{{ step.num }}</span>
+          <h4>{{ step.title }}</h4>
+          <p>{{ step.text }}</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="wrong-loop-box">
+      <div class="wrong-loop-header">
+        <span class="eyebrow-dark">WRONG-ANSWER LOOP</span>
+        <div class="accent-bar-sm"></div>
+      </div>
+      <div class="loop-row">
+        {% for item in wrong_answer_loop %}
+          <div class="loop-item">
+            <span class="step-badge bg-{{ item.color }}">{{ item.num }}</span>
+            <h5>{{ item.title }}</h5>
+            <p>{{ item.text }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Prototype Preview: Ohm's Law -->
+<section class="section section-alt" id="demo">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">04 &bull; CORE PROTOTYPE</span>
+      <h2>Interactive preview: &ldquo;Explain Ohm&rsquo;s Law&rdquo;</h2>
+      <p>Switch explanation levels and adjust circuit values to experience how Knowvia adapts explanations.</p>
+    </div>
+
+    <div class="demo-grid">
+      <div class="demo-panel">
+        <h3>Adaptive explanation level</h3>
+        <div class="level-tabs" role="tablist" aria-label="Explanation level">
+          {% for lvl in levels %}
+            <button
+              type="button"
+              class="level-tab {% if lvl.key == 'intermediate' %}active{% endif %}"
+              data-level="{{ lvl.key }}"
+              data-title="{{ lvl.title }}"
+              data-text="{{ lvl.ohms_text }}"
+              onclick="selectExplanationLevel(this)"
+            >
+              {{ lvl.title }}
+            </button>
+          {% endfor %}
+        </div>
+
+        <div class="explanation-box" id="explanationBox">
+          <span class="pill pill-emerald" id="explanationBadge">Intermediate</span>
+          <p id="explanationText">
+            At constant temperature, current (I) through a metallic conductor is directly proportional to potential difference (V): V = I x R.
+          </p>
+        </div>
+
+        <div class="formula-strip">
+          <span>V = I &times; R</span>
+          <span class="formula-divider">|</span>
+          <span>I = V &divide; R</span>
+          <span class="formula-divider">|</span>
+          <span>R = V &divide; I</span>
+        </div>
+      </div>
+
+      <div class="demo-panel simulator-panel">
+        <h3>Live circuit calculator</h3>
+        <p class="muted-text">Slide voltage and resistance to compute current instantly.</p>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <label for="voltageRange">Voltage (V)</label>
+            <strong id="voltageDisplay">12 V</strong>
+          </div>
+          <input type="range" id="voltageRange" min="1" max="24" value="12" oninput="updateOhmsLaw()" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <label for="resistanceRange">Resistance (R)</label>
+            <strong id="resistanceDisplay">4 &Omega;</strong>
+          </div>
+          <input type="range" id="resistanceRange" min="1" max="20" value="4" oninput="updateOhmsLaw()" />
+        </div>
+
+        <div class="result-meter">
+          <div>
+            <span class="result-label">Electric Current (I)</span>
+            <div class="result-value" id="currentDisplay">3.00 A</div>
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="currentBar" style="width: 35%;"></div>
+          </div>
+          <p class="result-formula" id="formulaSubstitution">I = 12 V &divide; 4 &Omega; = 3.00 A</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Curriculum Highlights from PostgreSQL -->
+<section class="section" id="curriculum">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">05 &bull; LIVE POSTGRESQL SYLLABUS</span>
+      <h2>CBSE Class 10 Science chapters</h2>
+      <p>Pulled directly from the Knowvia PostgreSQL database.</p>
+    </div>
+
+    <div class="chapter-list">
+      {% for chapter in featured_chapters %}
+        <div class="chapter-row">
+          <span class="chapter-num">Ch. {{ chapter.number }}</span>
+          <div class="chapter-info">
+            <h4>
+              {{ chapter.title }}
+              {% if chapter.is_core_demo %}
+                <span class="pill pill-orange pill-xs">Core Demo</span>
+              {% endif %}
+            </h4>
+            <p>{{ chapter.summary }}</p>
+          </div>
+          <span class="chapter-subject">{{ chapter.subject.board }} {{ chapter.subject.grade_level }}</span>
+        </div>
+      {% empty %}
+        <p class="muted-text">No chapters seeded yet. Run <code>python manage.py seed_knowvia</code>.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <div class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </div>
+      <p class="footer-copy">AI-Based Personal Tutor &bull; Python Django + PostgreSQL + React Native Architecture.</p>
+    </div>
+    <div class="footer-links">
+      <a href="{% url 'portal:admin-login' %}">Sign In</a>
+      <a href="{% url 'portal:join' %}">Join Knowvia</a>
+      <a href="/api/v1/learning/overview/">Public API</a>
+      <a href="/django-admin/">Django Admin</a>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/home.js' %}"></script>
+{% endblock %}

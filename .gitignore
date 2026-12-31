@@ -1,0 +1,29 @@
+# Environment & Secrets
+.env
+backend/.env
+*.local
+
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+backend/.venv/
+venv/
+.venv/
+*.sqlite3
+backend/staticfiles/
+backend/media/
+
+# Node / React Native / Expo (for later installation)
+node_modules/
+mobile_app/node_modules/
+.expo/
+mobile_app/.expo/
+dist/
+web-build/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

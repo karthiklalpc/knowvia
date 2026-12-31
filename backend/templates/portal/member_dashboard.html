@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student Portal | Knowvia{% endblock %}
+
+{% block body %}
+<div class="dash-layout">
+  <!-- Sidebar -->
+  <aside class="dash-sidebar" aria-label="Student portal navigation">
+    <div class="sidebar-top">
+      <a href="{% url 'portal:home' %}" class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </a>
+      <p class="sidebar-role">Student Portal</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="side-link {% if active_tab == 'overview' %}active{% endif %}" data-tab="overview" onclick="switchDashboardTab('overview')">Overview</button>
+      <button type="button" class="side-link {% if active_tab == 'tutor' %}active{% endif %}" data-tab="tutor" onclick="switchDashboardTab('tutor')">AI Tutor</button>
+      <button type="button" class="side-link {% if active_tab == 'chapters' %}active{% endif %}" data-tab="chapters" onclick="switchDashboardTab('chapters')">Subjects &amp; Chapters</button>
+      <button type="button" class="side-link {% if active_tab == 'quizzes' %}active{% endif %}" data-tab="quizzes" onclick="switchDashboardTab('quizzes')">Practice Quizzes</button>
+      <button type="button" class="side-link {% if active_tab == 'classes' %}active{% endif %}" data-tab="classes" onclick="switchDashboardTab('classes')">Recorded Classes</button>
+      <button type="button" class="side-link {% if active_tab == 'history' %}active{% endif %}" data-tab="history" onclick="switchDashboardTab('history')">Learning History</button>
+      <button type="button" class="side-link {% if active_tab == 'profile' %}active{% endif %}" data-tab="profile" onclick="switchDashboardTab('profile')">Profile &amp; Remarks</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="db-pill">
+        <span class="db-dot"></span>
+        <span>{{ sp.get_preferred_language_display }} &bull; {{ sp.school_class.name|default:"Class 10" }}</span>
+      </div>
+      <div class="sidebar-user">
+        <div class="avatar-circle">{{ sp.full_name|slice:":1"|upper }}</div>
+        <div>
+          <strong>{{ sp.full_name }}</strong>
+          <span>{{ profile.get_learning_level_display }}</span>
+        </div>
+      </div>
+      <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-block btn-sm">Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="dash-main">
+    <header class="dash-header">
+      <div>
+        <h1 id="dashHeading">Student Overview</h1>
+        <p class="muted-text">Welcome, <strong>{{ sp.full_name }}</strong> &mdash; {{ sp.school_name|default:"Knowvia Learner" }} ({{ sp.get_preferred_language_display }}).</p>
+      </div>
+      <div class="dash-header-actions">
+        <a href="{% url 'portal:home' %}" class="btn btn-outline btn-sm">Home</a>
+        {% if profile.is_admin_role %}
+          <a href="{% url 'portal:admin-dashboard' %}" class="btn btn-outline btn-sm">Admin Suite</a>
+        {% endif %}
+        <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-sm">Logout</a>
+      </div>
+    </header>
+
+    <!-- 1. OVERVIEW -->
+    <section class="dash-panel {% if active_tab == 'overview' %}active{% endif %}" id="tab-overview">
+      <div class="kpi-grid">
+        <article class="kpi-card top-orange">
+          <span class="kpi-label">Study Streak</span>
+          <strong class="kpi-value">{{ summary.streak_days }}d</strong>
+          <span class="kpi-meta">{{ summary.study_minutes }} total minutes</span>
+        </article>
+        <article class="kpi-card top-emerald">
+          <span class="kpi-label">Completed Chapters</span>
+          <strong class="kpi-value">{{ summary.completed_chapters }}</strong>
+          <span class="kpi-meta">of {{ chapters|length }} total chapters</span>
+        </article>
+        <article class="kpi-card top-plum">
+          <span class="kpi-label">Avg Quiz Score</span>
+          <strong class="kpi-value">{{ summary.avg_quiz_score }}%</strong>
+          <span class="kpi-meta">{{ summary.quizzes_taken }} quizzes taken</span>
+        </article>
+        <article class="kpi-card top-teal">
+          <span class="kpi-label">AI Doubts Asked</span>
+          <strong class="kpi-value">{{ summary.questions_asked }}</strong>
+          <span class="kpi-meta">{{ teacher_remarks|length }} teacher remarks</span>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <div class="report-btn-grid">
+            <button type="button" class="btn btn-orange btn-sm" onclick="switchDashboardTab('tutor')">Ask AI Tutor</button>
+            <button type="button" class="btn btn-teal btn-sm" onclick="switchDashboardTab('quizzes')">Take a Quiz</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchDashboardTab('chapters')">Track Progress</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchDashboardTab('classes')">Watch Classes</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent Teacher Remarks</h3>
+          {% for r in teacher_remarks|slice:":3" %}
+            <div class="topic-row" style="margin-bottom: 8px;">
+              <div>
+                <strong>{{ r.teacher.full_name }}</strong>
+                <div class="muted-small">{{ r.remark_text }}</div>
+              </div>
+              <span class="muted-small">{{ r.created_at|date:"d M" }}</span>
+            </div>
+          {% empty %}
+            <p class="muted-text">No teacher remarks yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. AI TUTOR -->
+    <section class="dash-panel {% if active_tab == 'tutor' %}active{% endif %}" id="tab-tutor">
+      <div class="card">
+        <h3>Ask Knowvia AI Tutor (Malayalam / English)</h3>
+        <form method="post" action="{% url 'portal:ask-doubt' %}" class="inline-form">
+          {% csrf_token %}
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label>Subject</label>
+              <select name="subject" class="form-input">
+                {% for s in all_subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Chapter</label>
+              <select name="chapter" class="form-input">
+                <option value="">Auto-detect</option>
+                {% for ch in chapters %}<option value="{{ ch.id }}">Ch. {{ ch.number }}: {{ ch.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Input Type</label>
+              <select name="question_type" class="form-input">
+                <option value="text">Text</option>
+                <option value="voice">Voice</option>
+                <option value="image">Image</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Language</label>
+              <select name="language" class="form-input">
+                <option value="malayalam" {% if sp.preferred_language == 'malayalam' %}selected{% endif %}>Malayalam</option>
+                <option value="english" {% if sp.preferred_language == 'english' %}selected{% endif %}>English</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Your Question</label>
+            <textarea name="question_text" class="form-input" rows="3" placeholder="e.g. Explain Ohm's Law with a simple everyday example..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-orange btn-sm">Ask AI Tutor</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>My Questions &amp; AI Responses ({{ questions|length }})</h3>
+        {% for q in questions %}
+          <div class="chapter-manage-block">
+            <div class="chapter-manage-head">
+              <div>
+                <strong>{{ q.question_text }}</strong>
+                <div class="muted-small">
+                  <span class="pill pill-xs pill-teal">{{ q.get_question_type_display }}</span>
+                  <span class="pill pill-xs pill-orange">{{ q.get_language_display }}</span>
+                  {% if q.chapter %}Ch. {{ q.chapter.number }}: {{ q.chapter.title }}{% endif %}
+                  &bull; {{ q.asked_at|date:"d M Y, H:i" }}
+                </div>
+              </div>
+            </div>
+            {% for resp in q.ai_responses.all %}
+              <div class="topic-row" style="white-space: pre-line; margin-top: 8px;">
+                <div>
+                  <span class="pill pill-xs pill-emerald">{{ resp.character_name }}</span>
+                  <p style="margin: 8px 0 0; font-size: 0.9rem;">{{ resp.answer_text }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% empty %}
+          <p class="muted-text">Ask your first question above to get an instant AI explanation!</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 3. SUBJECTS & CHAPTERS -->
+    <section class="dash-panel {% if active_tab == 'chapters' %}active{% endif %}" id="tab-chapters">
+      <div class="card">
+        <h3>My Subjects (STUDENT SUBJECTS)</h3>
+        <div class="pill-group" style="margin: 12px 0 0;">
+          {% for s in all_subjects %}
+            <form method="post" action="{% url 'portal:student-toggle-subject' s.id %}" class="inline-btn-form">
+              {% csrf_token %}
+              <button type="submit" class="btn {% if s.id in selected_subject_ids %}btn-orange{% else %}btn-outline{% endif %} btn-sm">
+                {% if s.id in selected_subject_ids %}&#10003; {% endif %}{{ s.name }} ({{ s.grade_level }})
+              </button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Chapter Progress Tracker (CHAPTER PROGRESS)</h3>
+        {% for item in chapters_with_progress %}
+          <div class="chapter-manage-block">
+            <div class="chapter-manage-head">
+              <div>
+                <strong>Ch. {{ item.chapter.number }}: {{ item.chapter.title }}</strong>
+                <span class="pill pill-xs pill-teal">{{ item.status_label }}</span>
+                <div class="muted-small">{{ item.chapter.summary }}</div>
+              </div>
+              <form method="post" action="{% url 'portal:student-update-progress' item.chapter.id %}" class="mini-form">
+                {% csrf_token %}
+                <select name="status" class="mini-select">
+                  <option value="not_started" {% if item.status == 'not_started' %}selected{% endif %}>Not Started</option>
+                  <option value="in_progress" {% if item.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                  <option value="completed" {% if item.status == 'completed' %}selected{% endif %}>Completed</option>
+                </select>
+                <input type="number" name="completion_percent" min="0" max="100" value="{{ item.percent }}" class="form-input form-input-sm" style="width: 72px;" />
+                <button type="submit" class="btn btn-teal btn-xs">Save</button>
+              </form>
+            </div>
+            <div class="bar-track"><div class="bar-fill bg-emerald" style="width: {{ item.percent }}%;"></div></div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 4. PRACTICE QUIZZES -->
+    <section class="dash-panel {% if active_tab == 'quizzes' %}active{% endif %}" id="tab-quizzes">
+      {% for quiz in quizzes %}
+        <div class="card">
+          <h3>{{ quiz.title }} <span class="pill pill-xs pill-orange">Ch. {{ quiz.chapter.number }} &bull; {{ quiz.total_marks }} marks</span></h3>
+          <p class="muted-small">{{ quiz.description }}</p>
+          <form method="post" action="{% url 'portal:student-submit-quiz' quiz.quiz_id %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="time_taken_sec" value="60" />
+            {% for q in quiz.questions.all %}
+              <div class="chapter-manage-block">
+                <p><strong>Q{{ forloop.counter }}. {{ q.question_text }}</strong></p>
+                <div class="form-grid-2">
+                  <label class="checkbox-label"><input type="radio" name="q_{{ q.question_id }}" value="A" required /> A) {{ q.option_a }}</label>
+                  <label class="checkbox-label"><input type="radio" name="q_{{ q.question_id }}" value="B" /> B) {{ q.option_b }}</label>
+                  <label class="checkbox-label"><input type="radio" name="q_{{ q.question_id }}" value="C" /> C) {{ q.option_c }}</label>
+                  <label class="checkbox-label"><input type="radio" name="q_{{ q.question_id }}" value="D" /> D) {{ q.option_d }}</label>
+                </div>
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-orange btn-sm">Submit Quiz</button>
+          </form>
+        </div>
+      {% endfor %}
+
+      <div class="card">
+        <h3>My Quiz Attempts ({{ attempts|length }})</h3>
+        {% for att in attempts %}
+          <div class="chapter-manage-block">
+            <div class="chapter-manage-head">
+              <div>
+                <strong>{{ att.quiz.title }}</strong>
+                <div class="muted-small">{{ att.attempted_at|date:"d M Y, H:i" }} &bull; {{ att.time_taken_sec }}s</div>
+              </div>
+              <span class="pill pill-emerald">{{ att.score }}/{{ att.total_marks }} ({{ att.percentage }}%)</span>
+            </div>
+            <div class="topic-list">
+              {% for ans in att.answers.all %}
+                <div class="topic-row">
+                  <div>
+                    <strong>{{ ans.question.question_text }}</strong>
+                    <div class="muted-small">You chose: <strong>{{ ans.selected_option }}</strong> | Correct: <strong>{{ ans.question.correct_option }}</strong> &mdash; {{ ans.question.explanation }}</div>
+                  </div>
+                  <span class="status-pill {% if ans.is_correct %}status-published{% else %}status-hidden{% endif %}">
+                    {% if ans.is_correct %}Correct{% else %}Wrong{% endif %}
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="muted-text">No quiz attempts yet. Submit a quiz above to see your score &amp; explanations!</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 5. RECORDED CLASSES -->
+    <section class="dash-panel {% if active_tab == 'classes' %}active{% endif %}" id="tab-classes">
+      <div class="card">
+        <h3>Published Recorded Classes</h3>
+        <table class="data-table">
+          <thead><tr><th>Lesson</th><th>Chapter</th><th>Duration</th><th>Checkpoints</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for cls in published_classes %}
+              <tr>
+                <td><strong>{{ cls.title }}</strong><div class="muted-small">{{ cls.description }}</div></td>
+                <td>Ch. {{ cls.chapter.number }}: {{ cls.chapter.title }}</td>
+                <td>{{ cls.duration_minutes }} min</td>
+                <td>{{ cls.checkpoint_count }}</td>
+                <td>
+                  <form method="post" action="{% url 'portal:student-log-video' cls.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-teal btn-xs">Mark Watched</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted-text">No published classes available yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. LEARNING HISTORY -->
+    <section class="dash-panel {% if active_tab == 'history' %}active{% endif %}" id="tab-history">
+      <div class="card">
+        <h3>Learning History ({{ history|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Activity</th><th>Detail</th><th>Duration</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for h in history %}
+              <tr>
+                <td><span class="pill pill-xs pill-plum">{{ h.get_activity_type_display }}</span></td>
+                <td>{{ h.activity_detail }}</td>
+                <td>{{ h.duration_sec }}s</td>
+                <td class="muted-small">{{ h.activity_time|date:"d M Y, H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted-text">No learning history recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. PROFILE & REMARKS -->
+    <section class="dash-panel {% if active_tab == 'profile' %}active{% endif %}" id="tab-profile">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Student Profile (STUDENT PROFILE)</h3>
+          <form method="post" action="{% url 'portal:student-update-profile' %}" class="inline-form">
+            {% csrf_token %}
+            <div class="form-group"><label>Full Name</label><input type="text" name="full_name" class="form-input" value="{{ sp.full_name }}" required /></div>
+            <div class="form-grid-2">
+              <div class="form-group"><label>Date of Birth</label><input type="date" name="date_of_birth" class="form-input" value="{{ sp.date_of_birth|date:'Y-m-d' }}" /></div>
+              <div class="form-group">
+                <label>Gender</label>
+                <select name="gender" class="form-input">
+                  <option value="">-- Select --</option>
+                  <option value="male" {% if sp.gender == 'male' %}selected{% endif %}>Male</option>
+                  <option value="female" {% if sp.gender == 'female' %}selected{% endif %}>Female</option>
+                  <option value="other" {% if sp.gender == 'other' %}selected{% endif %}>Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Class</label>
+                <select name="school_class" class="form-input">
+                  <option value="">-- Select --</option>
+                  {% for sc in all_classes %}<option value="{{ sc.id }}" {% if sp.school_class_id == sc.id %}selected{% endif %}>{{ sc.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Preferred Language</label>
+                <select name="preferred_language" class="form-input">
+                  <option value="malayalam" {% if sp.preferred_language == 'malayalam' %}selected{% endif %}>Malayalam</option>
+                  <option value="english" {% if sp.preferred_language == 'english' %}selected{% endif %}>English</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label>School Name</label><input type="text" name="school_name" class="form-input" value="{{ sp.school_name }}" /></div>
+            <div class="form-group"><label>Profile Photo Path / URL</label><input type="text" name="profile_photo" class="form-input" value="{{ sp.profile_photo }}" /></div>
+            <button type="submit" class="btn btn-teal btn-sm">Save Profile</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Teacher Remarks ({{ teacher_remarks|length }})</h3>
+          {% for r in teacher_remarks %}
+            <div class="chapter-manage-block">
+              <strong>{{ r.teacher.full_name }}</strong>
+              <span class="pill pill-xs pill-orange">{{ r.teacher.specialization|default:"Teacher" }}</span>
+              <p style="margin: 6px 0 4px;">{{ r.remark_text }}</p>
+              <span class="muted-small">{{ r.created_at|date:"d M Y" }}</span>
+            </div>
+          {% empty %}
+            <p class="muted-text">No teacher remarks yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Knowvia | AI-Based Personal Tutor{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/knowvia.css' %}" />
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if messages %}
+    <div class="toast-stack" id="toastStack" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="toast toast-{{ message.tags|default:'info' }}">
+          <span>{{ message }}</span>
+          <button type="button" class="toast-close" onclick="dismissToast(this)" aria-label="Close">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block body %}{% endblock %}
+
+  <script>
+    /** Remove a notification toast banner when the user clicks its close button. */
+    function dismissToast(button) {
+      const toast = button.closest('.toast');
+      if (toast) toast.remove();
+    }
+
+    /** Auto-dismiss notification banners after 4.5 seconds for a clean UI. */
+    function scheduleToastAutoHide() {
+      const toasts = document.querySelectorAll('.toast');
+      toasts.forEach(function (toast) {
+        setTimeout(function () {
+          toast.style.opacity = '0';
+          setTimeout(function () { toast.remove(); }, 300);
+        }, 4500);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', scheduleToastAutoHide);
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

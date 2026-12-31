@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Knowvia",
+    "slug": "knowvia-learning-platform",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F8F7",
+    "splash": {
+      "backgroundColor": "#0E4D52"
+    },
+    "android": {
+      "package": "com.knowvia.learning"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
+  }
+}

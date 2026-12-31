@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Teacher Dashboard | Knowvia{% endblock %}
+
+{% block body %}
+<div class="dash-layout">
+  <!-- Sidebar -->
+  <aside class="dash-sidebar" aria-label="Teacher dashboard navigation">
+    <div class="sidebar-top">
+      <a href="{% url 'portal:home' %}" class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </a>
+      <p class="sidebar-role">Teacher Workspace</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="side-link {% if active_tab == 'overview' %}active{% endif %}" data-tab="overview" onclick="switchDashboardTab('overview')">Overview</button>
+      <button type="button" class="side-link {% if active_tab == 'profile' %}active{% endif %}" data-tab="profile" onclick="switchDashboardTab('profile')">Teacher Profile</button>
+      <button type="button" class="side-link {% if active_tab == 'assignments' %}active{% endif %}" data-tab="assignments" onclick="switchDashboardTab('assignments')">Class Assignments</button>
+      <button type="button" class="side-link {% if active_tab == 'remarks' %}active{% endif %}" data-tab="remarks" onclick="switchDashboardTab('remarks')">Student Remarks</button>
+      <button type="button" class="side-link {% if active_tab == 'videos' %}active{% endif %}" data-tab="videos" onclick="switchDashboardTab('videos')">Recorded Videos</button>
+      <button type="button" class="side-link {% if active_tab == 'students' %}active{% endif %}" data-tab="students" onclick="switchDashboardTab('students')">Student Activity</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="db-pill">
+        <span class="db-dot"></span>
+        <span>{{ db_info.engine }} &bull; {{ db_info.name }}:{{ db_info.port }}</span>
+      </div>
+      <div class="sidebar-user">
+        <div class="avatar-circle">{{ teacher_profile.full_name|slice:":1"|upper }}</div>
+        <div>
+          <strong>{{ teacher_profile.full_name }}</strong>
+          <span>{{ teacher_profile.specialization|default:"Educator" }}</span>
+        </div>
+      </div>
+      <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-block btn-sm">Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="dash-main">
+    <header class="dash-header">
+      <div>
+        <h1 id="dashHeading">Teacher Overview</h1>
+        <p class="muted-text">Welcome, <strong>{{ teacher_profile.full_name }}</strong> &mdash; {{ teacher_profile.qualification|default:"Knowvia Educator" }} ({{ teacher_profile.experience_years }} yrs exp).</p>
+      </div>
+      <div class="dash-header-actions">
+        <a href="{% url 'portal:home' %}" class="btn btn-outline btn-sm">Home</a>
+        {% if user_profile.is_admin_role %}
+          <a href="{% url 'portal:admin-dashboard' %}" class="btn btn-outline btn-sm">Admin Suite</a>
+        {% endif %}
+        <a href="{% url 'portal:admin-logout' %}" class="btn btn-danger-outline btn-sm">Logout</a>
+      </div>
+    </header>
+
+    <!-- 1. OVERVIEW -->
+    <section class="dash-panel {% if active_tab == 'overview' %}active{% endif %}" id="tab-overview">
+      <div class="kpi-grid">
+        <article class="kpi-card top-orange">
+          <span class="kpi-label">Assigned Classes</span>
+          <strong class="kpi-value">{{ kpis.assigned_classes }}</strong>
+          <span class="kpi-meta">{{ kpis.assigned_subjects }} subjects assigned</span>
+        </article>
+        <article class="kpi-card top-emerald">
+          <span class="kpi-label">Videos Uploaded</span>
+          <strong class="kpi-value">{{ kpis.videos_uploaded }}</strong>
+          <span class="kpi-meta">{{ kpis.published_videos }} published</span>
+        </article>
+        <article class="kpi-card top-plum">
+          <span class="kpi-label">Student Remarks</span>
+          <strong class="kpi-value">{{ kpis.remarks_written }}</strong>
+          <span class="kpi-meta">Feedback shared</span>
+        </article>
+        <article class="kpi-card top-teal">
+          <span class="kpi-label">Total Students</span>
+          <strong class="kpi-value">{{ kpis.total_students }}</strong>
+          <span class="kpi-meta">Active learners</span>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>My Class &amp; Subject Assignments</h3>
+          <table class="data-table">
+            <thead><tr><th>Class</th><th>Subject</th><th>Assigned Date</th></tr></thead>
+            <tbody>
+              {% for a in assignments|slice:":5" %}
+                <tr>
+                  <td><strong>{{ a.school_class.name }}</strong></td>
+                  <td><span class="pill pill-xs pill-emerald">{{ a.subject.name }}</span></td>
+                  <td class="muted-small">{{ a.assigned_date|date:"d M Y" }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="muted-text">No class assignments yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Recent Student Remarks</h3>
+          {% for r in remarks|slice:":4" %}
+            <div class="topic-row" style="margin-bottom: 8px;">
+              <div>
+                <strong>{{ r.student.user.get_full_name|default:r.student.user.username }}</strong>
+                <div class="muted-small">{{ r.remark_text }}</div>
+              </div>
+              <span class="muted-small">{{ r.created_at|date:"d M" }}</span>
+            </div>
+          {% empty %}
+            <p class="muted-text">No remarks written yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TEACHER PROFILE -->
+    <section class="dash-panel {% if active_tab == 'profile' %}active{% endif %}" id="tab-profile">
+      <div class="card">
+        <h3>Teacher Profile (TEACHER_PROFILE)</h3>
+        <form method="post" action="{% url 'portal:teacher-update-profile' %}" class="inline-form">
+          {% csrf_token %}
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" name="full_name" class="form-input" value="{{ teacher_profile.full_name }}" required />
+            </div>
+            <div class="form-group">
+              <label>Mobile (max 15)</label>
+              <input type="text" name="mobile" maxlength="15" class="form-input" value="{{ teacher_profile.mobile }}" placeholder="e.g. 9847012345" />
+            </div>
+            <div class="form-group">
+              <label>Experience (years)</label>
+              <input type="number" name="experience_years" min="0" class="form-input" value="{{ teacher_profile.experience_years }}" />
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Qualification</label>
+              <input type="text" name="qualification" class="form-input" value="{{ teacher_profile.qualification }}" placeholder="e.g. M.Sc. Physics, B.Ed." />
+            </div>
+            <div class="form-group">
+              <label>Specialization</label>
+              <input type="text" name="specialization" class="form-input" value="{{ teacher_profile.specialization }}" placeholder="e.g. CBSE Class 10 Science" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Profile Photo URL / Path</label>
+            <input type="text" name="profile_photo" class="form-input" value="{{ teacher_profile.profile_photo }}" placeholder="https://... or /media/teachers/photo.jpg" />
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Teacher Profile</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. CLASS & SUBJECT ASSIGNMENTS -->
+    <section class="dash-panel {% if active_tab == 'assignments' %}active{% endif %}" id="tab-assignments">
+      <div class="card">
+        <h3>Assigned Classes &amp; Subjects</h3>
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>Class</th><th>Grade / Sec</th><th>Subject</th><th>Assigned Date</th></tr></thead>
+          <tbody>
+            {% for a in assignments %}
+              <tr>
+                <td><code>#{{ a.assignment_id }}</code></td>
+                <td><strong>{{ a.school_class.name }}</strong></td>
+                <td>{{ a.school_class.grade_level }} &bull; {{ a.school_class.section }}</td>
+                <td><span class="pill pill-xs pill-orange">{{ a.subject.name }}</span></td>
+                <td>{{ a.assigned_date|date:"d M Y, H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted-text">No classes assigned by admin yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. STUDENT REMARKS -->
+    <section class="dash-panel {% if active_tab == 'remarks' %}active{% endif %}" id="tab-remarks">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="remarkFormTitle">Write Student Remark</h3>
+          <button type="button" class="link-btn" onclick="resetRemarkForm()">Clear</button>
+        </div>
+        <form method="post" action="{% url 'portal:teacher-save-remark' %}" class="inline-form">
+          {% csrf_token %}
+          <input type="hidden" name="remark_id" id="remark_id" />
+          <div class="form-group">
+            <label>Student</label>
+            <select name="student_id" id="remark_student_id" class="form-input" required>
+              {% for s in students %}
+                <option value="{{ s.id }}">{{ s.user.get_full_name|default:s.user.username }} ({{ s.user.username }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Remark / Feedback</label>
+            <textarea name="remark_text" id="remark_text" class="form-input" rows="3" placeholder="Share strengths, areas to improve, or study tips..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Save Remark</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>My Remarks History ({{ remarks|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Remark</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for r in remarks %}
+              <tr>
+                <td><strong>{{ r.student.user.get_full_name|default:r.student.user.username }}</strong></td>
+                <td>{{ r.remark_text }}</td>
+                <td class="muted-small">{{ r.created_at|date:"d M Y" }}</td>
+                <td class="action-cell">
+                  <button type="button" class="btn btn-outline btn-xs"
+                    data-id="{{ r.remark_id }}" data-student="{{ r.student_id }}" data-text="{{ r.remark_text }}"
+                    onclick="fillRemarkForm(this)">Edit</button>
+                  <form method="post" action="{% url 'portal:teacher-delete-remark' r.remark_id %}" class="inline-btn-form" onsubmit="return confirm('Delete this remark?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted-text">No student remarks added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. RECORDED VIDEOS -->
+    <section class="dash-panel {% if active_tab == 'videos' %}active{% endif %}" id="tab-videos">
+      <div class="card">
+        <h3>Upload Recorded Class (Pending Admin Review)</h3>
+        <form method="post" action="{% url 'portal:teacher-upload-video' %}" class="inline-form">
+          {% csrf_token %}
+          <div class="form-grid-3">
+            <div class="form-group"><label>Lesson Title</label><input type="text" name="title" class="form-input" placeholder="e.g. Series vs Parallel Resistors" required /></div>
+            <div class="form-group">
+              <label>Chapter</label>
+              <select name="chapter" class="form-input">
+                {% for ch in chapters %}<option value="{{ ch.id }}">Ch. {{ ch.number }}: {{ ch.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Institute</label>
+              <select name="institute" class="form-input">
+                {% for inst in institutes %}<option value="{{ inst.id }}">{{ inst.name }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group"><label>Video URL</label><input type="url" name="video_url" class="form-input" placeholder="https://youtube.com/..." /></div>
+            <div class="form-group"><label>Duration (min)</label><input type="number" name="duration_minutes" class="form-input" value="25" min="1" /></div>
+            <div class="form-group"><label>Checkpoints</label><input type="number" name="checkpoint_count" class="form-input" value="2" min="0" /></div>
+          </div>
+          <div class="form-group"><label>Description</label><input type="text" name="description" class="form-input" placeholder="Short lesson summary" /></div>
+          <button type="submit" class="btn btn-teal btn-sm">Submit Video Lesson</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>My Uploaded Videos ({{ my_videos|length }})</h3>
+        <table class="data-table">
+          <thead><tr><th>Title</th><th>Chapter</th><th>Duration</th><th>Checkpoints</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for v in my_videos %}
+              <tr>
+                <td><strong>{{ v.title }}</strong></td>
+                <td>Ch. {{ v.chapter.number }}</td>
+                <td>{{ v.duration_minutes }} min</td>
+                <td>{{ v.checkpoint_count }}</td>
+                <td><span class="status-pill status-{{ v.status }}">{{ v.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted-text">No videos uploaded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. STUDENT ACTIVITY -->
+    <section class="dash-panel {% if active_tab == 'students' %}active{% endif %}" id="tab-students">
+      <div class="card">
+        <h3>Student Progress</h3>
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Chapter</th><th>Completion</th><th>Quiz Score</th></tr></thead>
+          <tbody>
+            {% for prog in progress_records %}
+              <tr>
+                <td><strong>{{ prog.student.get_full_name|default:prog.student.username }}</strong></td>
+                <td>Ch. {{ prog.chapter.number }}: {{ prog.chapter.title }}</td>
+                <td style="min-width: 140px;">
+                  <div class="bar-meta"><span>{{ prog.completion_percent }}%</span></div>
+                  <div class="bar-track"><div class="bar-fill bg-emerald" style="width: {{ prog.completion_percent }}%;"></div></div>
+                </td>
+                <td><strong>{{ prog.quiz_score }}%</strong></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted-text">No progress records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Recent Student Doubts</h3>
+        <table class="data-table">
+          <thead><tr><th>Student</th><th>Question</th><th>Mode</th><th>Level</th></tr></thead>
+          <tbody>
+            {% for d in recent_doubts %}
+              <tr>
+                <td><strong>{{ d.student.username|default:"Guest" }}</strong></td>
+                <td>{{ d.question_text }}</td>
+                <td><span class="pill pill-xs pill-emerald">{{ d.get_input_mode_display }}</span></td>
+                <td>{{ d.get_explanation_level_display }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

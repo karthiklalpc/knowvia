@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign In | Knowvia{% endblock %}
+
+{% block body %}
+<main class="auth-layout">
+  <!-- Left Branded Panel -->
+  <section class="auth-brand-panel">
+    <div class="hero-circle hero-circle-top" aria-hidden="true"></div>
+    <div class="hero-circle hero-circle-bottom" aria-hidden="true"></div>
+
+    <div class="auth-brand-inner">
+      <a href="{% url 'portal:home' %}" class="brand brand-light">
+        <span class="brand-mark">K</span>
+        <span class="brand-word">KNOWVIA</span>
+      </a>
+      <div class="accent-bar"></div>
+      <h1>One Portal for Everyone</h1>
+      <p>
+        Students, Teachers, Parents, Institute Admins, and Platform Admins all sign in here.
+        Your workspace automatically adapts to your role in PostgreSQL.
+      </p>
+
+      <ul class="auth-feature-list">
+        <li><span class="dot dot-orange"></span> Students &amp; Parents &mdash; AI tutor, chapters &amp; classes</li>
+        <li><span class="dot dot-emerald"></span> Teachers &mdash; recorded classes &amp; doubt tracking</li>
+        <li><span class="dot dot-plum"></span> Admins &mdash; full institute &amp; platform dashboard</li>
+      </ul>
+
+      <a href="{% url 'portal:home' %}" class="back-link">&larr; Back to Knowvia Home</a>
+    </div>
+  </section>
+
+  <!-- Right Login Form Panel -->
+  <section class="auth-form-panel">
+    <div class="auth-card">
+      <p class="eyebrow-dark">WELCOME TO KNOWVIA</p>
+      <div class="accent-bar-sm"></div>
+      <h2>Sign in to your account</h2>
+      <p class="muted-text">Use your username, email, or Gmail account to continue.</p>
+
+      {% if error_message %}
+        <div class="alert-error" role="alert">
+          {{ error_message }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'portal:admin-login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="auth-form" novalidate>
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="id_username">Username or Email</label>
+          {{ form.username }}
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="id_password">Password</label>
+            <a href="{% url 'portal:forgot-password' %}" class="forgot-link">Forgot password?</a>
+          </div>
+          <div class="password-wrapper">
+            {{ form.password }}
+            <button
+              type="button"
+              class="password-toggle"
+              id="togglePasswordBtn"
+              aria-label="Show password"
+              onclick="togglePasswordField('id_password', 'togglePasswordBtn')"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-teal btn-block">Sign In</button>
+      </form>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      {% if google_enabled and google_web_client_id %}
+        <!-- Real Google Identity Services Sign-In Button when OAuth is configured in .env -->
+        <div id="g_id_onload"
+             data-client_id="{{ google_web_client_id }}"
+             data-login_uri="{% url 'portal:google-login' %}"
+             data-auto_prompt="false">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="pill"
+             data-theme="outline"
+             data-text="continue_with"
+             data-size="large"
+             data-logo_alignment="center"
+             data-width="368">
+        </div>
+      {% else %}
+        <!-- Graceful Gmail Sign-In Button with clear OAuth setup guide modal -->
+        <button type="button" class="btn-google" onclick="openGoogleSetupModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continue with Gmail / Google</span>
+        </button>
+      {% endif %}
+
+      <div class="auth-footer-note">
+        <span>New to Knowvia?</span>
+        <a href="{% url 'portal:join' %}">Create an Account &rarr;</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Gmail OAuth Setup Info Modal (shown only when GOOGLE_OAUTH_WEB_CLIENT_ID is not yet set) -->
+<div class="modal-backdrop" id="googleSetupModal" role="dialog" aria-modal="true" aria-labelledby="googleModalTitle" hidden>
+  <div class="modal-card">
+    <h3 id="googleModalTitle">Connect Gmail / Google Sign-In</h3>
+    <p class="muted-text">
+      Gmail login is wired to Django's verified Google token endpoint (<code>/admin-portal/google-login/</code>
+      and <code>/api/v1/auth/google/</code>). To enable real Google OAuth sign-in:
+    </p>
+    <ol class="setup-steps">
+      <li>Create an OAuth 2.0 Client ID in Google Cloud Console.</li>
+      <li>Add <code>GOOGLE_OAUTH_WEB_CLIENT_ID</code> to <code>backend/.env</code>.</li>
+      <li>Restart Django &mdash; this button will automatically activate live Google Sign-In.</li>
+    </ol>
+    <p class="muted-small">
+      In the meantime, sign in using your <strong>username or email</strong> and password, or create a new account.
+    </p>
+    <button type="button" class="btn btn-teal btn-block" onclick="closeGoogleSetupModal()">Got it</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  {% if google_enabled and google_web_client_id %}
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  {% endif %}
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}
